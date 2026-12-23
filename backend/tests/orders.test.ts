@@ -40,6 +40,7 @@ describe('orders API', () => {
       expect(res.headers.location).toBe(`/api/orders/${order.id}`);
       expect(order).toMatchObject({
         ...customer,
+        status: 'PENDING',
         subtotalCents: 20548,
         shippingCents: 0,
         totalCents: 20548,

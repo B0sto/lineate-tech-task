@@ -7,6 +7,7 @@ import { calculateTotals } from './pricing.service.js';
 
 const orderSelect = {
   id: true,
+  status: true,
   customerName: true,
   customerEmail: true,
   subtotalCents: true,
