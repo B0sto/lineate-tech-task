@@ -23,9 +23,16 @@ model Product {
   @@map("products")
 }
 
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
 model Order {
   /// A UUID, because without auth the id is all that protects an order from being guessed.
   id            String      @id @default(uuid()) @db.Uuid
+  status        OrderStatus @default(PENDING)
   customerName  String      @map("customer_name")
   customerEmail String      @map("customer_email")
   subtotalCents Int         @map("subtotal_cents")

@@ -12,6 +12,7 @@ vi.mock('../api/orders', () => ({ createOrder: vi.fn(), fetchOrder: vi.fn() }));
 
 const order: Order = {
   id: '3f2a4c1e-8b7d-4e6f-9a0b-1c2d3e4f5a6b',
+  status: 'PENDING',
   customerName: 'Ada Lovelace',
   customerEmail: 'ada@example.com',
   subtotalCents: 5100,
@@ -80,6 +81,32 @@ describe('CheckoutForm', () => {
     expect(fetchOrder).toHaveBeenCalledWith(order.id);
     expect(storedCart()).toEqual([]);
     expect(screen.getByRole('link', { name: 'Cart, 0 items' })).toBeInTheDocument();
+  });
+
+  it('reloads the cart with the latest stock when the server rejects the order for stock', async () => {
+    vi.mocked(createOrder).mockRejectedValue(
+      new ApiError(409, 'INSUFFICIENT_STOCK', 'Not enough stock', {
+        items: [{ productId: 2, requested: 2, available: 1 }],
+      }),
+    );
+    const { user } = await openCheckout();
+    // Another customer bought one Mouse after this cart was priced.
+    vi.mocked(fetchCartQuote).mockResolvedValue({
+      items: [{ productId: 2, name: 'Mouse', unitPriceCents: 2550, quantity: 2, lineTotalCents: 5100, availableStock: 1 }],
+      subtotalCents: 5100,
+      shippingCents: 0,
+      totalCents: 5100,
+    });
+
+    await user.type(screen.getByLabelText('Full name'), 'Ada Lovelace');
+    await user.type(screen.getByLabelText('Email'), 'ada@example.com');
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Some items sold out while you were checking out.');
+    expect(await screen.findByText('Only 1 left. Please lower the quantity.')).toBeInTheDocument();
+    expect(fetchCartQuote).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+    expect(storedCart()).toEqual([{ productId: 2, quantity: 2 }]);
   });
 
   it('keeps the cart and shows the error when the order fails', async () => {

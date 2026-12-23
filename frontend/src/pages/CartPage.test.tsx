@@ -117,6 +117,35 @@ describe('CartPage', () => {
     expect(screen.getByRole('button', { name: 'Decrease quantity of Mouse' })).toBeEnabled();
   });
 
+  it('warns when the cart holds more than the stock and blocks checkout until it is fixed', async () => {
+    startWithCart([{ productId: 2, quantity: 3 }]);
+    const { user } = renderApp('/cart');
+    await findSummary();
+
+    expect(screen.getByText('Only 2 left. Please lower the quantity.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Decrease quantity of Mouse' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
+    expect(screen.queryByText('Only 2 left. Please lower the quantity.')).not.toBeInTheDocument();
+  });
+
+  it('asks the user to remove a sold-out item', async () => {
+    startWithCart([{ productId: 1, quantity: 1 }]);
+    vi.mocked(fetchCartQuote).mockResolvedValue({
+      items: [{ productId: 1, name: 'Keyboard', unitPriceCents: 8999, quantity: 1, lineTotalCents: 8999, availableStock: 0 }],
+      subtotalCents: 8999,
+      shippingCents: 0,
+      totalCents: 8999,
+    });
+    renderApp('/cart');
+    await findSummary();
+
+    expect(screen.getByText('Sold out. Please remove this item.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+  });
+
   it('removes items and shows the empty state when the last one is removed', async () => {
     startWithCart([
       { productId: 1, quantity: 1 },

@@ -11,6 +11,7 @@ const orderId = '3f2a4c1e-8b7d-4e6f-9a0b-1c2d3e4f5a6b';
 
 const order: Order = {
   id: orderId,
+  status: 'PENDING',
   customerName: 'Ada Lovelace',
   customerEmail: 'ada@example.com',
   subtotalCents: 20548,
@@ -36,6 +37,7 @@ describe('OrderConfirmationPage', () => {
     expect(await screen.findByText('Thank you, Ada Lovelace!')).toBeInTheDocument();
     expect(screen.getByText(orderId)).toBeInTheDocument();
     expect(fetchOrder).toHaveBeenCalledWith(orderId);
+    expect(screen.getByText('Pending')).toBeInTheDocument();
 
     const items = within(screen.getByRole('list', { name: 'Ordered items' }));
     expect(items.getByText('Keyboard')).toBeInTheDocument();

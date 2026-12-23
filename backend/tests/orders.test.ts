@@ -40,6 +40,7 @@ describe('orders API', () => {
       expect(res.headers.location).toBe(`/api/orders/${order.id}`);
       expect(order).toMatchObject({
         ...customer,
+        status: 'PENDING',
         subtotalCents: 20548,
         shippingCents: 0,
         totalCents: 20548,
@@ -85,6 +86,8 @@ describe('orders API', () => {
       expect((res.body as ErrorResponseBody).error.code).toBe('PRODUCT_NOT_FOUND');
       expect(await prisma.order.count()).toBe(0);
       expect(await prisma.orderItem.count()).toBe(0);
+      // The keyboard's stock was decreased before the unknown product failed; the rollback must restore it.
+      expect((await prisma.product.findUniqueOrThrow({ where: { id: 1 } })).stock).toBe(5);
     });
 
     it.each([
@@ -98,6 +101,79 @@ describe('orders API', () => {
       expect(res.status).toBe(400);
       expect((res.body as ErrorResponseBody).error.code).toBe('VALIDATION_ERROR');
       expect(await prisma.order.count()).toBe(0);
+    });
+  });
+
+  describe('inventory', () => {
+    async function stockOf(productId: number) {
+      const product = await prisma.product.findUniqueOrThrow({ where: { id: productId } });
+      return product.stock;
+    }
+
+    it('decreases stock by the ordered quantities', async () => {
+      const res = await createOrder({
+        ...customer,
+        items: [{ productId: 1, quantity: 2 }, { productId: 2, quantity: 1 }],
+      });
+
+      expect(res.status).toBe(201);
+      expect(await stockOf(1)).toBe(3);
+      expect(await stockOf(2)).toBe(1);
+    });
+
+    it('rejects an order for more than the available stock and saves nothing', async () => {
+      // Keyboard (id 1) is updated before Mouse (id 2) fails, so this proves the whole transaction rolls back.
+      const res = await createOrder({
+        ...customer,
+        items: [{ productId: 1, quantity: 1 }, { productId: 2, quantity: 3 }],
+      });
+      const body = res.body as ErrorResponseBody;
+
+      expect(res.status).toBe(409);
+      expect(body.error.code).toBe('INSUFFICIENT_STOCK');
+      expect(body.error.details).toEqual({ items: [{ productId: 2, requested: 3, available: 2 }] });
+      expect(await prisma.order.count()).toBe(0);
+      expect(await prisma.orderItem.count()).toBe(0);
+      expect(await stockOf(1)).toBe(5);
+      expect(await stockOf(2)).toBe(2);
+    });
+
+    it('rejects a sold-out product', async () => {
+      await prisma.product.update({ where: { id: 2 }, data: { stock: 0 } });
+
+      const res = await createOrder({ ...customer, items: [{ productId: 2, quantity: 1 }] });
+
+      expect(res.status).toBe(409);
+      expect((res.body as ErrorResponseBody).error.details).toEqual({
+        items: [{ productId: 2, requested: 1, available: 0 }],
+      });
+    });
+
+    it('lets exactly one of two simultaneous orders buy the last item', async () => {
+      const lamp = await prisma.product.create({
+        data: { name: 'Desk Lamp', description: 'LED', priceCents: 3999, stock: 1 },
+      });
+      const order = { ...customer, items: [{ productId: lamp.id, quantity: 1 }] };
+
+      const responses = await Promise.all([createOrder(order), createOrder(order)]);
+
+      expect(responses.map((res) => res.status).sort()).toEqual([201, 409]);
+      expect(await stockOf(lamp.id)).toBe(0);
+      expect(await prisma.order.count()).toBe(1);
+    });
+
+    it('never sells more than the stock when many orders arrive at once', async () => {
+      const lamp = await prisma.product.create({
+        data: { name: 'Desk Lamp', description: 'LED', priceCents: 3999, stock: 3 },
+      });
+      const order = { ...customer, items: [{ productId: lamp.id, quantity: 1 }] };
+
+      const responses = await Promise.all(Array.from({ length: 8 }, () => createOrder(order)));
+
+      expect(responses.filter((res) => res.status === 201)).toHaveLength(3);
+      expect(responses.filter((res) => res.status === 409)).toHaveLength(5);
+      expect(await stockOf(lamp.id)).toBe(0);
+      expect(await prisma.order.count()).toBe(3);
     });
   });
 

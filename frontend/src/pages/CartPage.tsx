@@ -70,6 +70,10 @@ export function CartPage() {
   // Keep showing the last quote while a new one loads, instead of flashing a spinner on every click.
   const quote = result?.status === 'success' ? result.quote : null;
   const linesById = new Map(quote?.items.map((line) => [line.productId, line]));
+  const exceedsStock = items.some((item) => {
+    const line = linesById.get(item.productId);
+    return line !== undefined && item.quantity > line.availableStock;
+  });
 
   return (
     <section className="space-y-6">
@@ -107,8 +111,16 @@ export function CartPage() {
               totalCents={quote.totalCents}
               isUpdating={!isCurrent}
             />
-            <div className="border-t border-slate-200 pt-4">
-              <CheckoutForm disabled={!isCurrent} />
+            <div className="space-y-3 border-t border-slate-200 pt-4">
+              {exceedsStock && (
+                <p className="text-sm text-red-700">
+                  Some items exceed the available stock. Lower the quantity or remove them to continue.
+                </p>
+              )}
+              <CheckoutForm
+                disabled={!isCurrent || exceedsStock}
+                onCartOutdated={() => setAttempt((current) => current + 1)}
+              />
             </div>
           </aside>
         </div>

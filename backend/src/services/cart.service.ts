@@ -52,13 +52,15 @@ export async function priceCartItems(
   }
 
   if (missingProductIds.length > 0) {
-    // The client can use the ids to drop stale items from a saved cart.
-    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Some products in the cart no longer exist', {
-      productIds: missingProductIds,
-    });
+    throw productNotFoundError(missingProductIds);
   }
 
   return lines;
+}
+
+// The client uses the ids to drop stale items from a saved cart.
+export function productNotFoundError(productIds: number[]): AppError {
+  return new AppError(404, 'PRODUCT_NOT_FOUND', 'Some products in the cart no longer exist', { productIds });
 }
 
 /**

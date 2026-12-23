@@ -19,6 +19,7 @@ export function CartLine({ line, quantity, onQuantityChange, onRemove }: CartLin
       <div className="min-w-40 flex-1">
         <p className="font-medium">{line.name}</p>
         <p className="text-sm text-slate-600">{formatPrice(line.unitPriceCents)} each</p>
+        <StockWarning availableStock={line.availableStock} quantity={quantity} />
       </div>
 
       <div className="flex items-center gap-2">
@@ -59,4 +60,17 @@ export function CartLine({ line, quantity, onQuantityChange, onRemove }: CartLin
       </button>
     </li>
   );
+}
+
+// Stock can drop after an item was added (someone else bought it), so the cart has to say so.
+function StockWarning({ availableStock, quantity }: { availableStock: number; quantity: number }) {
+  if (availableStock === 0) {
+    return <p className="mt-1 text-sm font-medium text-red-700">Sold out. Please remove this item.</p>;
+  }
+  if (quantity > availableStock) {
+    return (
+      <p className="mt-1 text-sm font-medium text-red-700">Only {availableStock} left. Please lower the quantity.</p>
+    );
+  }
+  return null;
 }
