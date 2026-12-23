@@ -12,6 +12,7 @@ vi.mock('../api/orders', () => ({ createOrder: vi.fn(), fetchOrder: vi.fn() }));
 
 const order: Order = {
   id: '3f2a4c1e-8b7d-4e6f-9a0b-1c2d3e4f5a6b',
+  status: 'PENDING',
   customerName: 'Ada Lovelace',
   customerEmail: 'ada@example.com',
   subtotalCents: 5100,

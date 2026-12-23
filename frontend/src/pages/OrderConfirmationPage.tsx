@@ -5,8 +5,14 @@ import { fetchOrder } from '../api/orders';
 import { useApiData } from '../api/useApiData';
 import { OrderSummary } from '../components/OrderSummary';
 import { EmptyState, ErrorState, LoadingState } from '../components/PageStates';
-import type { Order } from '../types/order';
+import type { Order, OrderStatus } from '../types/order';
 import { formatPrice } from '../utils/money';
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  CANCELLED: 'Cancelled',
+};
 
 export function OrderConfirmationPage() {
   const { orderId = '' } = useParams();
@@ -42,6 +48,9 @@ function OrderDetails({ order }: { order: Order }) {
         <p className="font-medium text-emerald-900">Thank you, {order.customerName}!</p>
         <p className="text-sm text-emerald-800">
           Order number <span className="font-mono">{order.id}</span>, placed on {placedAt} for {order.customerEmail}.
+        </p>
+        <p className="text-sm text-emerald-800">
+          Status: <span className="font-semibold">{STATUS_LABELS[order.status]}</span>
         </p>
       </div>
 
