@@ -16,3 +16,7 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local AI agent skills
+.agents/
+skills-lock.json
