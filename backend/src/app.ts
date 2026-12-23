@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { productsRouter } from './routes/products.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -10,6 +11,8 @@ export function createApp(): Express {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/products', productsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
