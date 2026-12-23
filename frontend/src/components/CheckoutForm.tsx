@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { getErrorMessage } from '../api/client';
+import { ApiError, getErrorMessage } from '../api/client';
 import { createOrder } from '../api/orders';
 import { useCart } from '../context/CartContext';
 
@@ -15,11 +15,13 @@ const MAX_EMAIL_LENGTH = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface CheckoutFormProps {
-  /** True while the cart totals are being refreshed, so nobody orders against outdated totals. */
+  /** True while totals are refreshing or the cart exceeds stock, so nobody orders against outdated data. */
   disabled: boolean;
+  /** Called when the server says the cart no longer matches stock or the catalog. */
+  onCartOutdated: () => void;
 }
 
-export function CheckoutForm({ disabled }: CheckoutFormProps) {
+export function CheckoutForm({ disabled, onCartOutdated }: CheckoutFormProps) {
   const { items, clearCart } = useCart();
   const navigate = useNavigate();
   const [name, setName] = useState('');
@@ -42,7 +44,13 @@ export function CheckoutForm({ disabled }: CheckoutFormProps) {
       void navigate(`/orders/${order.id}`);
       clearCart();
     } catch (error) {
-      setSubmitError(getErrorMessage(error));
+      if (isCartOutdatedError(error)) {
+        // Someone else bought the stock first; reload the cart so the user sees what is still available.
+        setSubmitError('Some items sold out while you were checking out. Your cart now shows the latest stock.');
+        onCartOutdated();
+      } else {
+        setSubmitError(getErrorMessage(error));
+      }
       setIsSubmitting(false);
     }
   }
@@ -120,6 +128,10 @@ function Field({ id, label, value, onChange, error, type = 'text', autoComplete 
       )}
     </div>
   );
+}
+
+function isCartOutdatedError(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === 'INSUFFICIENT_STOCK' || error.code === 'PRODUCT_NOT_FOUND');
 }
 
 function validate(name: string, email: string): FieldErrors {
