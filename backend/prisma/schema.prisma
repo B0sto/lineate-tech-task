@@ -1,0 +1,23 @@
+generator client {
+  provider           = "prisma-client"
+  output             = "../src/generated/prisma"
+  moduleFormat       = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  /// Money is stored as integer cents to avoid floating point rounding errors.
+  priceCents  Int      @map("price_cents")
+  stock       Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("products")
+}
