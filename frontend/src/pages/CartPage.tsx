@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { fetchCartQuote } from '../api/cart';
 import { ApiError, getErrorMessage } from '../api/client';
 import { CartLine } from '../components/CartLine';
+import { CheckoutForm } from '../components/CheckoutForm';
 import { OrderSummary } from '../components/OrderSummary';
 import { EmptyState, ErrorState, LoadingState } from '../components/PageStates';
 import { useCart } from '../context/CartContext';
@@ -106,6 +107,9 @@ export function CartPage() {
               totalCents={quote.totalCents}
               isUpdating={!isCurrent}
             />
+            <div className="border-t border-slate-200 pt-4">
+              <CheckoutForm disabled={!isCurrent} />
+            </div>
           </aside>
         </div>
       )}
