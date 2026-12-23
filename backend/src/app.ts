@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { cartRouter } from './routes/cart.routes.js';
 import { productsRouter } from './routes/products.routes.js';
 
 export function createApp(): Express {
@@ -13,6 +14,7 @@ export function createApp(): Express {
   });
 
   app.use('/api/products', productsRouter);
+  app.use('/api/cart', cartRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
