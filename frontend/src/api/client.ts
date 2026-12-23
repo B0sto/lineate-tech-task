@@ -14,6 +14,11 @@ export class ApiError extends Error {
   }
 }
 
+/** A message that is safe and useful to show the user for any thrown value. */
+export function getErrorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
+}
+
 export function getJson<T>(path: string): Promise<T> {
   return request<T>(path);
 }
